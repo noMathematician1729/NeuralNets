@@ -1,0 +1,33 @@
+import numpy as num
+
+class Conv3x3:
+    # This is a convolution layer using 3x3 filters.
+    def __init__(self, num_filters):
+        self.num_filters = num_filters
+        self.filters=num.random.randn(num_filters, 3, 3) / 9
+        
+    
+    def iterate_regions(self,image):
+        h,w = image.shape
+        for i in range(h-2):
+            for j in range(w-2):
+                im_region = image[i:(i+3),j:(j+3)]
+                yield im_region, i, j
+    
+    def forward(self,input):
+        self.last_input = input
+        h,w = input.shape
+        output = num.zeros((h-2,w-2,self.num_filters))
+
+        for im_region, i, j in self.iterate_regions(input):
+            output[i,j] = num.sum(im_region*self.filters,axis=(1,2))
+        return output
+    
+    def backprop(self,dL_dOut,learn_rate):
+        dL_dFilters = num.zeros(self.filters.shape)
+        for im_region, i, j in self.iterate_regions(self.last_input):
+            for t in range(self.num_filters):
+                dL_dFilters[t] += dL_dOut[i,j,t] * im_region
+        
+        self.filters -= learn_rate*dL_dFilters
+        #return None
